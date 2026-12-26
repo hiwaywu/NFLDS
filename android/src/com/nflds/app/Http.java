@@ -73,12 +73,54 @@ final class Http {
             }
             InputStream in = c.getInputStream();
             try {
-                return new Resp(readAll(in), cur, c.getContentType(), code);
+                byte[] data = readAll(in);
+                String enc = c.getHeaderField("Content-Encoding");
+                String ctype = c.getContentType();
+                data = decompress(data, enc, ctype);
+                return new Resp(data, cur, ctype, code);
             } finally {
                 try { in.close(); } catch (IOException ignored) { }
             }
         }
         throw new IOException("too many redirects");
+    }
+
+    private static byte[] decompress(byte[] data, String enc, String ctype) {
+        if (data == null || data.length < 2) return data;
+        String e = enc == null ? "" : enc.toLowerCase(java.util.Locale.US);
+        boolean isGzipMagic = (data[0] & 0xff) == 0x1f && (data[1] & 0xff) == 0x8b;
+        boolean textish = ctype == null
+                || ctype.toLowerCase(java.util.Locale.US).contains("text/")
+                || ctype.toLowerCase(java.util.Locale.US).contains("html")
+                || ctype.toLowerCase(java.util.Locale.US).contains("json")
+                || ctype.toLowerCase(java.util.Locale.US).contains("mpegurl");
+        if (e.contains("gzip") || (isGzipMagic && textish)) {
+            try {
+                java.util.zip.GZIPInputStream gz = new java.util.zip.GZIPInputStream(
+                        new java.io.ByteArrayInputStream(data));
+                try {
+                    return readAll(gz);
+                } finally {
+                    try { gz.close(); } catch (IOException ignored) { }
+                }
+            } catch (Exception ignored) {
+                return data;
+            }
+        }
+        if (e.contains("deflate")) {
+            try {
+                java.util.zip.InflaterInputStream inf = new java.util.zip.InflaterInputStream(
+                        new java.io.ByteArrayInputStream(data));
+                try {
+                    return readAll(inf);
+                } finally {
+                    try { inf.close(); } catch (IOException ignored) { }
+                }
+            } catch (Exception ignored) {
+                return data;
+            }
+        }
+        return data;
     }
 
     static String text(String url, int timeoutMs) throws IOException {

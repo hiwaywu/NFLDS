@@ -15,6 +15,7 @@ Sections in the UI:
 """
 import argparse
 import collections
+import gzip
 import hashlib
 import json
 import os
@@ -30,6 +31,7 @@ import urllib.parse
 import urllib.request
 import uuid
 import webbrowser
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -66,13 +68,68 @@ GAME_SOURCES = [
 ]
 
 # ------------------------------------------------------------------ helpers
+def _decompress(data, encoding="", ctype=""):
+    if not data or len(data) < 2:
+        return data
+    enc = (encoding or "").lower()
+    ct = (ctype or "").lower()
+    textish = (not ct) or ("text/" in ct) or ("html" in ct) or ("json" in ct) or ("mpegurl" in ct)
+    if "gzip" in enc or (data[:2] == b"\x1f\x8b" and textish):
+        try:
+            return gzip.decompress(data)
+        except Exception:
+            return data
+    if "deflate" in enc:
+        for wbits in (zlib.MAX_WBITS, -zlib.MAX_WBITS):
+            try:
+                return zlib.decompress(data, wbits)
+            except Exception:
+                pass
+    return data
+
+
+class _DecodedResp:
+    """Thin wrapper around urllib responses that transparently decodes gzip/deflate."""
+
+    def __init__(self, resp):
+        self._r = resp
+        self._buf = None
+
+    def read(self, n=-1):
+        if self._buf is None:
+            raw = self._r.read()
+            enc = self._r.headers.get("Content-Encoding", "") if self._r.headers else ""
+            ct = self._r.headers.get("Content-Type", "") if self._r.headers else ""
+            self._buf = _decompress(raw, enc, ct)
+            self._pos = 0
+        if n is None or n < 0:
+            out = self._buf[self._pos:]
+            self._pos = len(self._buf)
+            return out
+        out = self._buf[self._pos:self._pos + n]
+        self._pos += len(out)
+        return out
+
+    def __getattr__(self, name):
+        return getattr(self._r, name)
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            self._r.close()
+        except Exception:
+            pass
+
+
 def fetch(url, timeout=20, headers=None):
     req = urllib.request.Request(url)
     req.add_header("User-Agent", UA)
     req.add_header("Accept", "*/*")
     for k, v in (headers or {}).items():
         req.add_header(k, v)
-    return urllib.request.urlopen(req, timeout=timeout)
+    return _DecodedResp(urllib.request.urlopen(req, timeout=timeout))
 
 
 BROWSER_FILE = os.path.join(ROOT, "browser.txt")
@@ -986,6 +1043,7 @@ def _follow_chain(first, event_page):
         if not nxt:
             reason = "hop %d (%s) names no iframe and no stream" % (hop, _host(cur))
             break
+        referer = final
         cur = nxt if nxt.startswith("http") else urllib.parse.urljoin(final, nxt)
     return {"ok": False, "error": reason, "trace": trace}
 
@@ -1466,7 +1524,12 @@ def proxy_page(url, referer=None, hub_origin=""):
     if org:
         req.add_header("Origin", org)
     with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read().decode("utf-8", "replace")
+        body = _decompress(
+            r.read(),
+            r.headers.get("Content-Encoding", "") if r.headers else "",
+            r.headers.get("Content-Type", "") if r.headers else "",
+        )
+        raw = body.decode("utf-8", "replace")
         final = r.geturl() or url
 
     # never let their CSP or frame rules apply to our copy
@@ -2254,6 +2317,9 @@ class Handler(BaseHTTPRequestHandler):
             body = b""
         final = r.geturl()
         ctype = r.headers.get("Content-Type") or "application/octet-stream"
+        enc = r.headers.get("Content-Encoding", "") if r.headers else ""
+        if body:
+            body = _decompress(body, enc, ctype)
 
         extra = {"Cache-Control": "no-store"}
         for h in COPY_DOWN:

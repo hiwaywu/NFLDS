@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
-# build.sh -- builds NFLHub.apk with the SDK tools directly (no Gradle), Linux/macOS.
-#   ANDROID_SDK=/path/to/sdk ./android/build.sh
-# Needs: JDK 17+ (javac, jar, keytool), build-tools 36, platforms/android-35.
+# build.sh -- builds NFLHub.apk (or NFLHub-TV.apk with --tv) with SDK tools directly (no Gradle), Linux/macOS.
+#   ANDROID_SDK=/path/to/sdk ./android/build.sh [--tv]
+# Needs: JDK 17+ (javac, jar, keytool), build-tools 35+, platforms/android-35.
 set -euo pipefail
+
+tv=0
+if [ "${1:-}" = "--tv" ]; then
+  tv=1
+fi
 
 here="$(cd "$(dirname "$0")" && pwd)"
 repo="$(dirname "$here")"
@@ -11,8 +16,18 @@ bt="${BUILD_TOOLS:-$sdk/build-tools/36.0.0}"
 [ -d "$bt" ] || bt="$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 jar="${ANDROID_JAR:-$sdk/platforms/android-35/android.jar}"
 out="$here/build"
-ver_code=1          # same as build.ps1 and the manifest: a higher code here
-ver_name=1.0        # would make every build.ps1 APK a refused "downgrade"
+ver_code=15
+ver_name=1.4.1
+
+if [ "$tv" -eq 1 ]; then
+  manifest="$here/tv/AndroidManifest.xml"
+  apk_name="NFLHub-TV.apk"
+  rename_args=(--rename-manifest-package com.nflds.tv)
+else
+  manifest="$here/AndroidManifest.xml"
+  apk_name="NFLHub.apk"
+  rename_args=()
+fi
 
 for f in "$bt/aapt2" "$bt/d8" "$bt/zipalign" "$bt/apksigner" "$jar"; do
   [ -e "$f" ] || { echo "missing: $f" >&2; exit 1; }
@@ -30,10 +45,11 @@ echo "[2/7] compiling resources"
 
 echo "[3/7] linking resources + manifest"
 "$bt/aapt2" link -o "$out/base.apk" -I "$jar" \
-  --manifest "$here/AndroidManifest.xml" -R "$out/res.zip" -A "$out/assets" \
+  --manifest "$manifest" -R "$out/res.zip" -A "$out/assets" \
   --java "$out/gen" --auto-add-overlay \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code "$ver_code" --version-name "$ver_name"
+  --version-code "$ver_code" --version-name "$ver_name" \
+  "${rename_args[@]}"
 
 echo "[4/7] compiling java"
 find "$here/src" "$out/gen" -name '*.java' > "$out/sources.txt"
@@ -57,7 +73,7 @@ if [ ! -f "$ks" ]; then
 fi
 "$bt/zipalign" -f 4 "$out/unsigned.apk" "$out/aligned.apk"
 "$bt/apksigner" sign --ks "$ks" --ks-pass pass:android --key-pass pass:android \
-  --out "$here/NFLHub.apk" "$out/aligned.apk"
-"$bt/apksigner" verify "$here/NFLHub.apk"
+  --out "$here/$apk_name" "$out/aligned.apk"
+"$bt/apksigner" verify "$here/$apk_name"
 echo
-echo "OK -> $here/NFLHub.apk ($(( $(stat -c%s "$here/NFLHub.apk" 2>/dev/null || stat -f%z "$here/NFLHub.apk") / 1024 )) KB)"
+echo "OK -> $here/$apk_name ($(( $(stat -c%s "$here/$apk_name" 2>/dev/null || stat -f%z "$here/$apk_name") / 1024 )) KB)"

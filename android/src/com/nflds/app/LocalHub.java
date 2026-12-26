@@ -1120,6 +1120,7 @@ final class LocalHub {
             }
             String nxt = nextHopIn(text);
             if (nxt == null) { reason = "hop " + hop + " (" + hostOf(cur) + ") names no iframe and no stream"; break; }
+            referer = resp.finalUrl;
             cur = nxt.startsWith("http") ? nxt : Http.join(resp.finalUrl, nxt);
         }
         return failWith(reason, trace);

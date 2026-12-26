@@ -25,8 +25,8 @@ $out  = Join-Path $root 'build'
 $manifest = if ($Tv) { Join-Path $root 'tv\AndroidManifest.xml' } else { Join-Path $root 'AndroidManifest.xml' }
 $apkName  = if ($Tv) { 'NFLHub-TV.apk' } else { 'NFLHub.apk' }
 $rename   = if ($Tv) { @('--rename-manifest-package', 'com.nflds.tv') } else { @() }
-$vcode    = 14
-$vname    = '1.4'
+$vcode    = 15
+$vname    = '1.4.1'
 
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 Get-ChildItem $out -Recurse -File -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
