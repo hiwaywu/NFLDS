@@ -16,8 +16,8 @@ bt="${BUILD_TOOLS:-$sdk/build-tools/36.0.0}"
 [ -d "$bt" ] || bt="$(ls -d "$sdk"/build-tools/* 2>/dev/null | sort -V | tail -1)"
 jar="${ANDROID_JAR:-$sdk/platforms/android-35/android.jar}"
 out="$here/build"
-ver_code=15
-ver_name=1.4.1
+ver_code=16
+ver_name=1.4.2
 
 if [ "$tv" -eq 1 ]; then
   manifest="$here/tv/AndroidManifest.xml"

@@ -294,6 +294,22 @@ ESPN_URL = ("https://site.api.espn.com/apis/site/v2/sports/football/nfl/"
             "scoreboard?dates={}")
 
 
+def _team_info(c):
+    t = c.get("team", {}) or {}
+    col = t.get("color", "") or ""
+    if col and not col.startswith("#"):
+        col = "#" + col
+    score = c.get("score")
+    return {
+        "ab": (t.get("abbreviation", "") or "").upper(),
+        "name": t.get("shortDisplayName") or t.get("name") or t.get("displayName", ""),
+        "full": t.get("displayName", ""),
+        "col": col,
+        "logo": t.get("logo", ""),
+        "score": "" if score is None else str(score),
+    }
+
+
 def espn_day(yyyymmdd):
     rows = []
     try:
@@ -307,23 +323,38 @@ def espn_day(yyyymmdd):
         except (KeyError, IndexError):
             continue
         away = home = None
+        away_info = home_info = None
         for c in comp.get("competitors", []):
             t = c.get("team", {})
             if c.get("homeAway") == "away":
                 away = t
+                away_info = _team_info(c)
             else:
                 home = t
+                home_info = _team_info(c)
         if not away or not home:
             continue
         try:
-            status = (comp.get("status") or {}).get("type", {}).get("state", "")
-            detail = (comp.get("status") or {}).get("type", {}).get("detail", "")
+            st_type = (comp.get("status") or {}).get("type", {}) or {}
+            status = st_type.get("state", "")
+            detail = st_type.get("shortDetail") or st_type.get("detail", "")
         except Exception:
             status, detail = "", ""
+        tv = ""
+        for b in (comp.get("broadcasts") or []):
+            names = b.get("names") or []
+            if names:
+                tv = names[0]
+                break
+        if not tv and comp.get("broadcast"):
+            tv = str(comp.get("broadcast")).split(",")[0].strip()
         rows.append({
             "date": f"{yyyymmdd[:4]}-{yyyymmdd[4:6]}-{yyyymmdd[6:]}",
             "away": away.get("displayName", ""),
             "home": home.get("displayName", ""),
+            "away_team": away_info,
+            "home_team": home_info,
+            "tv": tv,
             "start_utc": ev.get("date", ""),
             "state": status,
             "detail": detail,
@@ -476,6 +507,9 @@ def all_games():
                 g["date"] = hit["date"]
                 g["time"] = local_time(hit["start_utc"])
                 g["name"] = f"{hit['away']} vs {hit['home']}"
+                g["away_team"] = hit.get("away_team")
+                g["home_team"] = hit.get("home_team")
+                g["tv"] = hit.get("tv", "")
                 g["verified"] = True
                 g["utc"] = hit.get("start_utc", "")
                 g["state"] = hit.get("state", "")
@@ -504,18 +538,7 @@ def all_games():
             continue
         if any(g["name"] == f"{r['away']} vs {r['home']}" and g["date"] == r["date"] for g in games):
             continue
-        games.append({
-            "name": f"{r['away']} vs {r['home']}",
-            "url": "",
-            "date": r["date"],
-            "time": local_time(r["start_utc"]),
-            "utc": r.get("start_utc", ""),
-            "state": r.get("state", ""),
-            "detail": r.get("detail", ""),
-            "src": "espn",
-            "verified": True,
-            "stream": False,
-        })
+        games.append(_fixture(r))
     DATE_CACHE["__all__"] = (now, games)
     return games
 
@@ -551,6 +574,9 @@ def day_rows(date):
 def _fixture(r):
     return {
         "name": f"{r['away']} vs {r['home']}",
+        "away_team": r.get("away_team"),
+        "home_team": r.get("home_team"),
+        "tv": r.get("tv", ""),
         "url": "",
         "date": r["date"],
         "time": local_time(r["start_utc"]),
@@ -563,12 +589,17 @@ def _fixture(r):
     }
 
 
+def _state_rank(g):
+    st = g.get("state", "")
+    return 0 if st == "in" else (2 if st == "post" else 1)
+
+
 def games_for(date):
     gs = [g for g in all_games() if g["date"] == date]
     if not gs:
         # outside the warm window: ask ESPN about that day directly
         gs = [_fixture(r) for r in day_rows(date) if r.get("date") == date]
-    gs.sort(key=lambda g: (g.get("utc") or "9999", g["name"]))
+    gs.sort(key=lambda g: (_state_rank(g), g.get("utc") or "9999", g["name"]))
     return gs
 
 

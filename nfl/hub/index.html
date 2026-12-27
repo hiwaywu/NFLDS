@@ -3,237 +3,375 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0c0f">
-<title>nfl hub</title>
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#070a0f">
+<title>NFL Hub</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b111b'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='14' transform='rotate(-35 32 32)' fill='%23ff7430'/%3E%3Cpath d='M24 38l16-12M27 32l4 4M31 29l4 4M35 26l4 4' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
 <script src="/hls.min.js"></script>
 <script src="/shaka.js" defer></script>
 <style>
   :root{
-    --bg:#0b0c0f; --panel:#141519; --panel2:#191b20; --line:#23252c;
-    --txt:#e9eaee; --dim:#8b8f9a; --dim2:#5f636e;
-    --accent:#3ddc84; --accent-dim:#1f7a4c; --live:#ff4d4d;
+    --bg:#070a0f;
+    --surface:#0c1018;
+    --card:#111722;
+    --card-hover:#161f2e;
+    --card-active:#132338;
+    --line:rgba(255,255,255,.065);
+    --line-hi:rgba(255,255,255,.12);
+    --txt:#f1f5f9;
+    --txt-dim:#94a3b8;
+    --txt-mute:#64748b;
+    --dim:#94a3b8;
+    --dim2:#64748b;
+    --accent:#ff7a33;
+    --accent-soft:rgba(255,122,51,.14);
+    --blue:#38bdf8;
+    --live:#ff4757;
+    --live-soft:rgba(255,71,87,.14);
+    --ok:#34d399;
+    --ok-soft:rgba(52,211,153,.12);
+    --r:12px;
   }
   *{box-sizing:border-box}
   html,body{height:100%;margin:0}
   body{
     background:var(--bg);color:var(--txt);
-    font:14px/1.45 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+    font:14px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,system-ui,sans-serif;
     display:flex;overflow:hidden;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    transition:none!important;
   }
+  button{font-family:inherit}
+  ::selection{background:rgba(255,122,51,.28)}
+
+  /* ----------------------------------------------------------- sidebar */
   #side{
-    width:352px;min-width:352px;height:100%;background:var(--panel);
-    border-right:1px solid var(--line);display:flex;flex-direction:column;
+    width:376px;min-width:376px;height:100%;
+    background:var(--surface);
+    border-right:1px solid var(--line);
+    display:flex;flex-direction:column;
   }
-  #brand{
-    padding:14px 16px 10px;display:flex;align-items:center;gap:9px;
-    font-weight:700;letter-spacing:.2px;font-size:15px;user-select:none;
-    -webkit-user-select:none;-webkit-touch-callout:none;
+  #brand{display:none !important}
+
+  /* sleek compact date navigator */
+  #datebar{
+    display:flex;align-items:center;gap:8px;
+    padding:9px 12px;border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg,rgba(255,255,255,.02),transparent);
   }
-  #brand .dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px var(--accent)}
-  #brand small{margin-left:auto;color:var(--dim2);font-weight:500;font-size:11px}
-  #datebar{display:flex;align-items:center;gap:6px;padding:0 12px 8px}
   #datebar button{
-    background:var(--panel2);border:1px solid var(--line);color:var(--dim);
-    width:30px;height:30px;border-radius:7px;cursor:pointer;font-size:15px;line-height:1;
+    background:var(--card);border:1px solid var(--line);color:var(--txt-dim);
+    width:34px;height:34px;border-radius:10px;cursor:pointer;
+    font-size:17px;line-height:1;padding:0;flex:none;
+    transition:background .15s,color .15s,border-color .15s;
   }
-  #datebar button:hover{color:var(--txt);border-color:#33363f}
+  #datebar button:hover{color:var(--txt);border-color:var(--line-hi);background:var(--card-hover)}
   #dateLabel{
-    flex:1;text-align:center;font-weight:600;font-size:13px;color:var(--txt);
-    background:var(--panel2);border:1px solid var(--line);border-radius:7px;
-    padding:7px 8px;cursor:pointer;user-select:none;
+    flex:1;height:34px;display:flex;align-items:center;justify-content:center;gap:6px;
+    font-weight:600;font-size:13.5px;color:var(--txt);
+    background:var(--card);border:1px solid var(--line);border-radius:10px;
+    padding:0 10px;cursor:pointer;user-select:none;
+    -webkit-user-select:none;-webkit-touch-callout:none;
+    transition:border-color .15s,background .15s;
   }
-  #dateLabel:hover{border-color:#33363f}
-  #dateLabel .sub{display:block;font-weight:500;font-size:10.5px;color:var(--dim2);letter-spacing:.3px}
-  #search{
-    margin:0 12px 10px;padding:8px 10px;background:var(--panel2);
-    border:1px solid var(--line);border-radius:7px;color:var(--txt);
-    font-size:13px;outline:none;
+  #dateLabel:hover{border-color:var(--line-hi);background:var(--card-hover)}
+  #dateLabel .sub{
+    font-weight:500;font-size:12px;color:var(--txt-mute);
+    letter-spacing:.2px;
   }
-  #search:focus{border-color:var(--accent-dim)}
-  #note{display:none;margin:0 12px 8px;padding:7px 9px;border-radius:6px;
-        background:#1d1a12;border:1px solid #3a3220;color:#c9b382;font-size:11.5px;line-height:1.5}
+
+  #filters,#searchWrap{display:none !important}
+
+  #note{
+    display:none;margin:0 14px 10px;padding:8px 11px;border-radius:10px;
+    background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.22);
+    color:#e5c07b;font-size:11.5px;line-height:1.45;
+  }
   #note.show{display:block}
-  #list{flex:1;overflow-y:auto;padding-bottom:24px;-webkit-overflow-scrolling:touch}
-  #list::-webkit-scrollbar{width:8px}
-  #list::-webkit-scrollbar-thumb{background:#2a2d35;border-radius:4px}
+
+  #list{
+    flex:1;overflow-y:auto;padding:2px 12px 28px;
+    -webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;
+  }
+  #list::-webkit-scrollbar{width:6px}
+  #list::-webkit-scrollbar-thumb{background:rgba(255,255,255,.12);border-radius:6px}
+  #list::-webkit-scrollbar-track{background:transparent}
+
   .sect{
-    display:flex;align-items:center;gap:6px;padding:12px 16px 6px;
-    font-size:10.5px;letter-spacing:.9px;text-transform:uppercase;color:var(--dim2);
+    display:flex;align-items:center;gap:7px;padding:12px 4px 7px;
+    font-size:10.5px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;
+    color:var(--txt-mute);
   }
-  .sect .n{margin-left:auto;color:var(--dim2);font-size:10.5px}
+  .sect .n{margin-left:auto;color:var(--txt-mute);font-size:10.5px;font-variant-numeric:tabular-nums}
+
+  /* --------------------------------------------------------- game cards */
   .row{
-    display:flex;align-items:center;gap:10px;padding:9px 14px;cursor:pointer;
-    border-left:2px solid transparent;
+    display:flex;align-items:center;gap:10px;
+    padding:10px 12px;margin-bottom:7px;
+    background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    cursor:pointer;position:relative;
+    transition:background .14s,border-color .14s,transform .1s;
+    -webkit-tap-highlight-color:transparent;
   }
-  .row:hover{background:var(--panel2)}
-  .row.on{background:#12181c;border-left-color:var(--accent)}
-  .row .txt{min-width:0;flex:1}
-  .row .nm{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .row .mt{font-size:10.5px;color:var(--dim2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .row:hover{background:var(--card-hover);border-color:var(--line-hi)}
+  .row:active{transform:scale(.992)}
+  .row.on{
+    background:var(--card-active);
+    border-color:rgba(56,189,248,.45);
+    box-shadow:inset 3px 0 0 var(--blue);
+  }
+  .row.done{opacity:.66}
+  .row.done.on{opacity:1}
+  .row.nofeed{opacity:.58}
+
+  .gmatch{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .gteam{display:flex;align-items:center;gap:9px;min-width:0}
+  .gcrest{
+    width:24px;height:24px;flex:none;display:flex;align-items:center;justify-content:center;
+  }
+  .lgimg{width:24px;height:24px;object-fit:contain;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
+  .lgbadge{
+    width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:8px;font-weight:800;color:#fff;letter-spacing:-.2px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.2);
+  }
+  .gname{
+    flex:1;min-width:0;font-size:13.5px;font-weight:500;color:var(--txt);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.1px;
+  }
+  .gteam.win .gname{font-weight:700;color:#fff}
+  .gteam.lose .gname{color:var(--txt-dim);font-weight:500}
+  .gscore{
+    flex:none;font-size:15.5px;font-weight:700;color:var(--txt);
+    font-variant-numeric:tabular-nums;min-width:26px;text-align:right;
+  }
+  .gteam.lose .gscore{color:var(--txt-mute);font-weight:600}
+
+  .gstatus{
+    flex:none;width:74px;padding-left:10px;
+    border-left:1px solid var(--line);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;gap:3px;min-height:42px;
+  }
+  .gtime{font-size:12px;font-weight:600;color:var(--txt);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .gsub{font-size:10px;color:var(--txt-mute);white-space:nowrap;max-width:68px;overflow:hidden;text-overflow:ellipsis}
+  .gclock{font-size:10.5px;font-weight:600;color:#fda4af;font-variant-numeric:tabular-nums;white-space:nowrap;max-width:68px;overflow:hidden;text-overflow:ellipsis}
+  .gfinal{font-size:10.5px;font-weight:700;letter-spacing:.7px;color:var(--txt-mute);text-transform:uppercase}
+  .gready{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px rgba(52,211,153,.55)}
+
   .badge{
-    font-size:10px;font-weight:700;letter-spacing:.4px;padding:2px 6px;
-    border-radius:4px;background:#22252c;color:var(--dim);flex:none;
+    font-size:9.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;
+    padding:3px 7px;border-radius:6px;background:rgba(255,255,255,.06);
+    color:var(--txt-dim);flex:none;white-space:nowrap;line-height:1.2;
   }
-  .badge.hd{background:#16281f;color:var(--accent)}
-  .badge.live{background:#2a1414;color:#ff4d4d}
-  .empty{padding:18px 16px;color:var(--dim2);font-size:12.5px;line-height:1.6}
+  .badge.hd{background:var(--ok-soft);color:var(--ok)}
+  .badge.live{
+    background:var(--live-soft);color:#ff6b7a;
+    display:inline-flex;align-items:center;gap:4px;
+  }
+  .badge.live:before{
+    content:"";width:5px;height:5px;border-radius:50%;
+    background:var(--live);animation:pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse{50%{opacity:.25}}
+
+  /* channel rows (NFL TV) */
+  .row.ch{padding:10px 12px;gap:11px}
+  .chIcon{
+    width:32px;height:32px;border-radius:9px;flex:none;
+    background:linear-gradient(145deg,#182334,#101724);
+    border:1px solid var(--line-hi);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--accent);font-size:10px;font-weight:800;letter-spacing:.3px;
+  }
+  .row .txt{min-width:0;flex:1}
+  .row .nm{font-size:13.5px;font-weight:600;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .row .mt{font-size:11px;color:var(--txt-mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+
+  .empty{padding:22px 10px;color:var(--txt-mute);font-size:13px;line-height:1.6;text-align:center}
+  .empty a{color:var(--accent);text-decoration:none;font-weight:600}
+
+  /* ----------------------------------------------------------- player stage */
   #main{flex:1;display:flex;flex-direction:column;min-width:0;background:#000}
-  #stage{flex:1;position:relative;background:#000;display:flex;align-items:center;justify-content:center;min-height:0}
+  #stage{
+    flex:1;position:relative;background:#000;
+    display:flex;align-items:center;justify-content:center;min-height:0;
+  }
+  body:not(.playing):not(.iframeMode) #stage{
+    background:radial-gradient(ellipse at 50% 45%,#0f1724 0%,#06090e 70%);
+  }
   video{width:100%;height:100%;object-fit:contain;object-position:center;background:#000;display:none}
-  /* Fullscreen must letterbox, never distort: a 16:9 feed on a 16:10 monitor has
-     to get black bars. The UA stylesheet for fullscreen video does not set
-     object-fit, and Chrome's *native* video fullscreen path ignores it entirely,
-     which is why the standard Fullscreen API is preferred on desktop. */
+  /* Fullscreen must letterbox, never distort */
   video:fullscreen,video:-webkit-full-screen{
     object-fit:contain !important;object-position:center !important;background:#000;
   }
   #stage:fullscreen,#stage:-webkit-full-screen{
     background:#000;
-    /* the mobile layout gives the stage an aspect-ratio and a 46vh cap; in
-       fullscreen the element must be the screen, and the video letterboxes
-       inside it -- otherwise the picture lands off-centre */
     width:100vw !important;height:100vh !important;
     max-height:none !important;aspect-ratio:auto !important;
     display:flex;align-items:center;justify-content:center;
   }
   :fullscreen::backdrop,:-webkit-full-screen::backdrop{background:#000}
-  /* inside a fullscreened stage the picture is the only thing on screen */
   #stage:fullscreen video,#stage:-webkit-full-screen video{
     object-fit:contain !important;object-position:center !important;background:#000;
   }
   #stage:fullscreen #reloadStream,#stage:-webkit-full-screen #reloadStream{display:none !important}
   #fsexit{display:none}
-  /* In fullscreen the picture is the only thing on screen. On a phone there is no
-     pointer that "moves away", so a button drawn in the corner stays there forever --
-     and the platform's own control bar keeps its progress row on screen too. Both
-     fade out after a couple of quiet seconds and come back on a tap. */
   #fsexit,#bar,#stage #unmute{transition:opacity .25s ease}
   body.fsfade #fsexit,body.fsfade #bar,body.fsfade #stage #unmute{
     opacity:0 !important;pointer-events:none !important;
   }
   body.fsfade{cursor:none}
   #stage:fullscreen #fsexit,#stage:-webkit-full-screen #fsexit{
-    display:block;position:absolute;top:12px;right:14px;z-index:40;
-    background:rgba(18,20,24,.72);border:1px solid #2c3038;color:#c9cdd6;border-radius:8px;
-    padding:8px 12px;font:12px -apple-system,"Segoe UI",sans-serif;cursor:pointer;
+    display:block;position:absolute;top:14px;right:16px;z-index:40;
+    background:rgba(12,16,24,.78);border:1px solid var(--line-hi);color:#e2e8f0;
+    border-radius:10px;padding:8px 13px;font-size:12px;font-weight:600;cursor:pointer;
+    backdrop-filter:blur(8px);
   }
   #stage:fullscreen #fsexit:hover{color:#fff;border-color:var(--accent)}
-  /* keep the sound chip: audio starts muted by policy, so it must stay reachable */
-  #stage:fullscreen #unmute,#stage:-webkit-full-screen #unmute{top:12px;left:14px;transform:none;bottom:auto}
+  #stage:fullscreen #unmute,#stage:-webkit-full-screen #unmute{top:14px;left:16px;transform:none;bottom:auto}
   body.iframeMode #pf{display:block !important}
   body.iframeMode video{display:none}
   body.iframeMode #idle{display:none}
   body.playing video{display:block}
+
   #idle{
     position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
-    justify-content:center;gap:14px;text-align:center;color:var(--dim2);padding:24px;
+    justify-content:center;gap:12px;text-align:center;color:var(--txt-mute);padding:24px;
   }
-  #idle h1{margin:0;font-size:19px;color:#3c4049;font-weight:600;letter-spacing:.2px}
-  #idle p{margin:0;font-size:12.5px;max-width:420px;line-height:1.7}
+  .idleIcon{
+    width:54px;height:54px;border-radius:16px;
+    background:rgba(255,255,255,.04);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;color:var(--txt-dim);
+  }
+  .idleIcon svg{width:22px;height:22px;opacity:.75}
+  #idle h1{margin:0;font-size:15px;color:var(--txt-dim);font-weight:600;letter-spacing:-.1px}
+  #idle p{margin:0;font-size:12.5px;max-width:340px;line-height:1.55;color:var(--txt-mute)}
+
   #spinner{
     position:absolute;inset:0;display:none;align-items:center;justify-content:center;
-    flex-direction:column;gap:12px;background:rgba(0,0,0,.72);z-index:5;font-size:12.5px;color:var(--dim)
+    flex-direction:column;gap:12px;background:rgba(5,8,13,.82);z-index:5;
+    font-size:12.5px;color:var(--txt-dim);backdrop-filter:blur(4px);
   }
   #spinner.show{display:flex}
   .ring{
-    width:34px;height:34px;border-radius:50%;border:3px solid #23262d;
-    border-top-color:var(--accent);animation:spin .8s linear infinite;
+    width:32px;height:32px;border-radius:50%;border:2.5px solid rgba(255,255,255,.1);
+    border-top-color:var(--accent);animation:spin .75s linear infinite;
   }
   @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ----------------------------------------------------------- player bar */
   #bar{
-    height:34px;display:flex;align-items:center;gap:12px;padding:0 14px;
-    background:var(--panel);border-top:1px solid var(--line);font-size:11.5px;color:var(--dim2);
-    flex:none;
+    min-height:38px;display:flex;align-items:center;gap:8px;
+    padding:6px 12px;background:var(--surface);border-top:1px solid var(--line);
+    font-size:12px;color:var(--txt-mute);flex:none;
   }
-  #bar .title{color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:44%}
-  #bar .pill{background:#1b1e24;border-radius:5px;padding:2px 7px;color:var(--dim);white-space:nowrap}
-  #bar .pill.good{color:var(--accent)}
-  #bar .right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  body:not(.playing):not(.iframeMode) #bar{display:none}
+  #bar .title{
+    color:var(--txt);font-weight:600;font-size:13px;flex:1;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  #bar .pill{display:none !important}
+  #bar .right{margin-left:auto;display:flex;gap:6px;align-items:center;flex:none}
   #bar button{
-    background:#1b1e24;border:1px solid var(--line);color:var(--dim);
-    border-radius:6px;padding:4px 9px;font-size:11.5px;cursor:pointer;
+    background:var(--card);border:1px solid var(--line);color:var(--txt-dim);
+    border-radius:8px;padding:5px 10px;font-size:11.5px;font-weight:500;cursor:pointer;
+    transition:background .14s,color .14s,border-color .14s;white-space:nowrap;
   }
-  #bar button:hover{color:var(--txt)}
+  #bar button:hover{color:#fff;background:var(--card-hover);border-color:var(--line-hi)}
+  #bar #live,#bar #snd,#bar #low,#bar #freezeBtn,#bar #reload{display:none !important}
+
   #toast{
-    position:fixed;bottom:52px;left:50%;transform:translateX(-50%) translateY(12px);
-    background:#1c2a22;border:1px solid #2c4a39;color:#bfe9d2;padding:9px 15px;
-    border-radius:8px;font-size:12.5px;opacity:0;pointer-events:none;transition:.22s;z-index:20;
-    max-width:86vw;text-align:center;
+    position:fixed;bottom:56px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:rgba(15,22,34,.96);border:1px solid var(--line-hi);color:var(--txt);
+    padding:9px 15px;border-radius:10px;font-size:12.5px;font-weight:500;
+    opacity:0;pointer-events:none;transition:.2s;z-index:20;
+    max-width:86vw;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.55);
   }
   #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  #unmute{display:none;position:absolute;bottom:14px;left:50%;transform:translateX(-50%);
-     background:#16281f;border:1px solid #2c4a39;color:#3ddc84;padding:10px 18px;border-radius:9px;
-     font:14px -apple-system,Segoe UI,sans-serif;cursor:pointer;z-index:30}
+  #unmute{
+    display:none;position:absolute;bottom:16px;left:50%;transform:translateX(-50%);
+    background:rgba(15,22,34,.92);border:1px solid rgba(255,122,51,.5);color:#fff;
+    padding:9px 18px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;z-index:30;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);
+  }
   #diag{
-    position:fixed;inset:0;z-index:60;background:rgba(4,6,8,.94);display:none;
-    padding:18px;overflow:auto;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#c9cdd6;
+    position:fixed;inset:0;z-index:60;background:rgba(5,8,13,.96);display:none;
+    padding:18px;overflow:auto;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#cbd5e1;
   }
   #diag.show{display:block}
-  #diag h2{font:600 14px -apple-system,Segoe UI,sans-serif;color:var(--accent);margin:0 0 12px}
+  #diag h2{font:700 14px -apple-system,"Segoe UI",sans-serif;color:var(--accent);margin:0 0 12px}
   #diag table{border-collapse:collapse;width:100%;max-width:820px}
-  #diag td{padding:4px 8px;border-bottom:1px solid #1b1f26;vertical-align:top;word-break:break-all}
-  #diag td:first-child{color:#7d8794;width:34%;white-space:nowrap}
-  #diag .close{position:sticky;top:0;margin:0 0 12px;background:#16281f;border:1px solid #2c4a39;
-    color:var(--accent);border-radius:8px;padding:8px 14px;font-size:12px;cursor:pointer}
+  #diag td{padding:5px 8px;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top;word-break:break-all}
+  #diag td:first-child{color:var(--txt-mute);width:34%;white-space:nowrap}
+  #diag .close{
+    position:sticky;top:0;margin:0 0 12px;background:var(--card);border:1px solid var(--line-hi);
+    color:var(--txt);border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;
+  }
 
-  /* ---------------- phone / narrow window ---------------- */
-  @media (max-width: 900px){
+  /* ---------------- portrait / narrow screen ----------------
+     When nothing is playing in portrait, hide the empty player stage so the clean
+     NFL games list fills the screen. Tapping a game opens the player inline at the
+     top (no automatic fullscreen). In landscape, the two-pane layout shows the
+     player right beside the list immediately. */
+  @media (max-width: 900px) and (orientation: portrait){
     body{flex-direction:column}
     #main{order:1;flex:0 0 auto;width:100%}
-    #stage{flex:none;width:100%;aspect-ratio:16/9;height:auto;max-height:46vh}
+    body.stageoff #main{display:none}
+    #stage{flex:none;width:100%;aspect-ratio:16/9;height:auto;max-height:42vh}
     #stage #idle p{display:none}
     #idle h1{font-size:14px}
-    #idle{padding:10px}
+    #idle{padding:12px}
     #side{
       order:2;width:100%;min-width:0;flex:1 1 auto;height:auto;min-height:0;
       border-right:0;border-top:1px solid var(--line);
     }
-    #brand{padding:10px 14px 6px;font-size:14px}
-    #datebar{padding:0 10px 6px}
-    #datebar button{width:38px;height:38px;font-size:17px}
-    #dateLabel{padding:9px 6px}
-    #search{margin:0 10px 8px;padding:11px 12px;font-size:15px}
-    #list{padding-bottom:32px}
-    .row{padding:13px 14px}
-    .row .nm{font-size:14.5px}
-    .row .mt{font-size:11.5px}
-    .badge{font-size:10.5px;padding:3px 7px}
-    .sect{padding:12px 14px 4px}
-    #bar{height:auto;min-height:44px;flex-wrap:wrap;padding:6px 10px;row-gap:5px;font-size:11px;overflow:visible}
-    #bar .title{max-width:100%;flex:1 1 100%;font-size:12px}
-    #bar button{padding:7px 10px;font-size:11.5px}
-    #bar .right{margin-left:0;gap:6px;flex-wrap:wrap}
-    #unmute{top:10px;bottom:auto;transform:translateX(-50%);left:50%;padding:8px 14px;font-size:13px}
-    #toast{bottom:auto;top:calc(46vh + 8px);font-size:12.5px}
+    body.stageoff #side{border-top:0}
+    #datebar{padding:8px 12px}
+    #datebar button{width:36px;height:36px;font-size:18px}
+    #dateLabel{height:36px;font-size:13.5px}
+    #list{padding:2px 12px 32px}
+    .row{padding:11px 13px;margin-bottom:8px}
+    .gcrest,.lgimg,.lgbadge{width:26px;height:26px}
+    .gname{font-size:14.5px}
+    .gscore{font-size:16.5px}
+    .gstatus{width:78px}
+    #bar{min-height:38px;padding:6px 12px;gap:8px;flex-wrap:nowrap}
+    #bar .title{font-size:13px}
+    #bar button{padding:6px 11px;font-size:11.5px}
+    #unmute{top:10px;bottom:auto;padding:8px 14px;font-size:12.5px}
+    #toast{bottom:20px;top:auto}
   }
 
-  /* ---------------- Galaxy Z Fold inner screen ----------------
-     Inner display 2184x1968 at ~2.34 dppx: 842 x 934 css px upright, 934 x 842
-     turned. Upright it gets the phone layout, but with room for a full-width
-     picture. Turned, it is wider than 900 and gets the two-pane layout -- whose
-     one-line control bar did not fit in the 582 px beside the list: the page grew
-     to 1204 px, the WebView zoomed out and live / fullscreen fell off the edge.
-     The bar now wraps at every width, and touch screens get finger-sized rows. */
-  #bar{flex-wrap:wrap;height:auto;min-height:34px;row-gap:4px;padding-top:4px;padding-bottom:4px}
-  #bar .right{flex-wrap:wrap}
-  @media (min-width: 701px) and (max-width: 900px){
-    #stage{max-height:min(56vh, calc(100vw * 9 / 16))}
-    #toast{top:calc(min(56vh, 100vw * 9 / 16) + 8px)}
+  /* ---------------- phone / compact landscape ---------------- */
+  @media (orientation: landscape) and (max-height: 540px){
+    #side{width:296px;min-width:296px}
+    #brand{padding:9px 12px;font-size:14px}
+    #datebar{padding:7px 10px 6px}
+    #datebar button{width:30px;height:30px}
+    #dateLabel{padding:4px 6px;font-size:12.5px}
+    #searchWrap{margin:0 10px 7px}
+    #search{padding:6px 10px 6px 30px;font-size:12.5px}
+    #list{padding:2px 8px 18px}
+    .row{padding:8px 10px;margin-bottom:6px}
+    .gname{font-size:12.5px}
+    .gscore{font-size:14px}
+    .gstatus{width:64px;padding-left:8px}
+    #bar{min-height:38px;padding:5px 10px}
+    #bar button{padding:4px 8px;font-size:11px}
   }
+
+  /* ---------------- Galaxy Z Fold / tablet portrait ---------------- */
+  @media (min-width: 701px) and (max-width: 900px) and (orientation: portrait){
+    #stage{max-height:min(52vh, calc(100vw * 9 / 16))}
+  }
+
+  /* ---------------- Fold / tablet landscape touch ---------------- */
   @media (pointer: coarse) and (min-width: 901px){
-    #side{width:320px;min-width:320px}
-    #bar{min-height:44px;padding:6px 10px;row-gap:6px}
-    #bar .title{max-width:100%;flex:1 1 100%;font-size:12.5px}
-    #bar .right{margin-left:0;gap:6px}
-    #bar button{padding:8px 12px;font-size:12.5px}
-    #datebar button{width:38px;height:38px;font-size:17px}
-    #search{padding:10px 12px;font-size:14px}
-    .row{padding:12px 14px}
-    .row .nm{font-size:14px}
+    #side{width:340px;min-width:340px}
+    #bar{min-height:46px;padding:7px 12px}
+    #bar button{padding:7px 11px;font-size:12px}
   }
-#list{-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
-body{transition:none!important}
 
   /* ---------------- Fire TV / Android TV (body.tv) ----------------
      Ported from NBA Hub, whose TV build is the reference for this screen: a TV
@@ -366,18 +504,39 @@ body{transition:none!important}
   #tvOsdBtns .tvbtn+.tvbtn{margin-left:0.87rem}
 </style>
 </head>
-<body>
+<body class="stageoff">
 
 <div id="side">
-  <div id="brand"><span class="dot"></span>nfl hub<small id="count"></small></div>
-
-  <div id="datebar">
-    <button id="prev" title="previous day">&#8249;</button>
-    <div id="dateLabel">Today<span class="sub">-</span></div>
-    <button id="next" title="next day">&#8250;</button>
+  <div id="brand">
+    <span class="dot"></span>
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9.5" stroke="#fff" stroke-width="1.6" opacity=".32"/>
+        <polygon points="10,7.5 17.5,12 10,16.5" fill="#fff"/>
+      </svg>
+    </span>
+    <span class="titleText">NFL Hub</span>
+    <small id="count"></small>
+    <button id="refreshBtn" title="Refresh schedule" aria-label="Refresh">&#8635;</button>
   </div>
 
-  <input id="search" placeholder="filter games / channels..." autocomplete="off">
+  <div id="datebar">
+    <button id="prev" title="Previous day" aria-label="Previous day">&#8249;</button>
+    <div id="dateLabel">Today<span class="sub">-</span></div>
+    <button id="next" title="Next day" aria-label="Next day">&#8250;</button>
+  </div>
+
+  <div id="filters">
+    <button class="fchip on" data-f="all">All</button>
+    <button class="fchip live" data-f="live"><span class="ldot"></span>Live <span id="liveN"></span></button>
+  </div>
+
+  <div id="searchWrap">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+    </svg>
+    <input id="search" placeholder="Search teams..." autocomplete="off">
+  </div>
   <div id="note"></div>
   <div id="list"></div>
 </div>
@@ -386,35 +545,36 @@ body{transition:none!important}
   <div id="stage">
     <video id="v" playsinline webkit-playsinline controls></video>
     <div id="idle">
-      <h1>pick something below</h1>
-      <p><b>NFL TV</b> plays right here at full quality, buffered locally.<br>
-         A <b>game</b> plays right here too, in its own player page.</p>
+      <div class="idleIcon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><polygon points="8,5 19,12 8,19"/></svg>
+      </div>
+      <h1>Select a game to watch</h1>
     </div>
     <iframe id="pf" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation allow-orientation-lock allow-modals allow-downloads" allow="autoplay *; fullscreen *; encrypted-media *; picture-in-picture *" allowfullscreen referrerpolicy="no-referrer-when-downgrade" style="display:none;position:absolute;inset:0;width:100%;height:100%;border:0;background:#000"></iframe>
-    <button id="reloadStream" style="display:none;position:absolute;top:10px;right:12px;z-index:6;background:rgba(20,22,26,.86);border:1px solid #2c3038;color:#c9cdd6;border-radius:7px;padding:6px 11px;font:12px -apple-system,Segoe UI,sans-serif;cursor:pointer;opacity:.5">&#8635; reload stream</button>
-    <div id="spinner"><div class="ring"></div><span id="spintext">working...</span></div>
-    <div id="unmute">tap for sound</div>
-    <button id="fsexit" title="leave fullscreen (Esc)">&#10005; exit full</button>
+    <button id="reloadStream" style="display:none;position:absolute;top:10px;right:12px;z-index:6;background:rgba(12,16,24,.82);border:1px solid rgba(255,255,255,.12);color:#cbd5e1;border-radius:8px;padding:6px 11px;font:12px -apple-system,Segoe UI,sans-serif;cursor:pointer;opacity:.75">&#8635; Reload</button>
+    <div id="spinner"><div class="ring"></div><span id="spintext">Loading stream...</span></div>
+    <div id="unmute">Tap for sound</div>
+    <button id="fsexit" title="Exit fullscreen (Esc)">&#10005; Exit</button>
   </div>
   <div id="bar">
-    <span class="title" id="nowTitle">nothing playing</span>
+    <span class="title" id="nowTitle">Ready</span>
     <span class="pill" id="pillQ" style="display:none">-</span>
     <span class="pill" id="pillBuf" style="display:none">-</span>
-    <span class="pill" id="pillLat" style="display:none" title="seconds behind the live edge">-</span>
-    <span class="pill" id="pillSrc" style="display:none" title="where this picture comes from">-</span>
+    <span class="pill" id="pillLat" style="display:none" title="Seconds behind live">-</span>
+    <span class="pill" id="pillSrc" style="display:none" title="Source">-</span>
     <div class="right">
-      <button id="live" title="jump back to the live edge">live</button>
-      <button id="snd" title="sound on / off">muted</button>
-      <button id="low" title="smaller buffer, closer to live">low delay</button>
-      <button id="freezeBtn" title="the picture just froze">frozen?</button>
-      <button id="fs">fullscreen</button>
-      <button id="reload">reload list</button>
+      <button id="live" title="Jump to live">Live</button>
+      <button id="snd" title="Toggle sound">Muted</button>
+      <button id="low" title="Low delay mode">Low Delay</button>
+      <button id="freezeBtn" title="Switch stream if frozen">Frozen?</button>
+      <button id="fs">Fullscreen</button>
+      <button id="reload">Refresh</button>
     </div>
   </div>
 </div>
 
 <div id="toast"></div>
-<div id="diag"><button class="close" id="diagClose">close</button><div id="diagBody"></div></div>
+<div id="diag"><button class="close" id="diagClose">Close</button><div id="diagBody"></div></div>
 
 <script>
 const $ = s => document.querySelector(s);
@@ -478,30 +638,209 @@ function toast(msg, ms){
   clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), ms || 2600);
 }
 function setSpin(on, text){
-  $('#spintext').textContent = text || 'working...';
+  $('#spintext').textContent = text || 'Loading stream...';
   $('#spinner').classList.toggle('show', !!on);
+  syncStage();
 }
 function renderDateLabel(){
   const L = labelFor(curDate);
-  $('#dateLabel').innerHTML = L.head + '<span class="sub">' + L.sub + '</span>';
+  $('#dateLabel').innerHTML = L.head + '<span class="sub">\u00b7 ' + L.sub + '</span>';
 }
 
-function row(el, opt){
-  el.className = 'row';
-  const txt = document.createElement('div'); txt.className = 'txt';
-  const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = opt.name;
-  const mt = document.createElement('div'); mt.className = 'mt'; mt.textContent = opt.meta || '';
-  txt.appendChild(nm); txt.appendChild(mt); el.appendChild(txt);
-  if (opt.badge){
-    const b = document.createElement('span');
-    b.className = 'badge ' + (opt.badgeClass || '');
-    b.textContent = opt.badge;
-    el.appendChild(b);
+// ---- NFL team fallback table (logos + colors even when ESPN metadata is absent)
+const NFL_TEAMS = [
+  ['ARI','Cardinals','#97233F','ari'],['ATL','Falcons','#A71930','atl'],
+  ['BAL','Ravens','#241773','bal'],['BUF','Bills','#00338D','buf'],
+  ['CAR','Panthers','#0085CA','car'],['CHI','Bears','#0B162A','chi'],
+  ['CIN','Bengals','#FB4F14','cin'],['CLE','Browns','#EB3300','cle'],
+  ['DAL','Cowboys','#041E42','dal'],['DEN','Broncos','#FB4F14','den'],
+  ['DET','Lions','#0076B6','det'],['GB','Packers','#203731','gb'],
+  ['HOU','Texans','#03202F','hou'],['IND','Colts','#002C5F','ind'],
+  ['JAX','Jaguars','#006778','jax'],['KC','Chiefs','#E31837','kc'],
+  ['LV','Raiders','#4A4F55','lv'],['LAC','Chargers','#0080C6','lac'],
+  ['LAR','Rams','#003594','lar'],['MIA','Dolphins','#008E97','mia'],
+  ['MIN','Vikings','#4F2683','min'],['NE','Patriots','#002244','ne'],
+  ['NO','Saints','#B59A5B','no'],['NYG','Giants','#0B2265','nyg'],
+  ['NYJ','Jets','#125740','nyj'],['PHI','Eagles','#004C54','phi'],
+  ['PIT','Steelers','#D49B00','pit'],['SF','49ers','#AA0000','sf'],
+  ['SEA','Seahawks','#002244','sea'],['TB','Buccaneers','#D50A0A','tb'],
+  ['TEN','Titans','#0C2340','ten'],['WAS','Commanders','#5A1414','was']
+];
+
+function esc(s){
+  return String(s == null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function lookupTeamByName(raw){
+  const low = String(raw || '').toLowerCase();
+  for (let i = 0; i < NFL_TEAMS.length; i++){
+    const [ab, nick, col, slug] = NFL_TEAMS[i];
+    if (low.includes(nick.toLowerCase())){
+      return { ab, name: nick, full: raw, col, logo: 'https://a.espncdn.com/i/teamlogos/nfl/500/scoreboard/' + slug + '.png', score: '' };
+    }
   }
+  const words = String(raw || '?').trim().split(/\s+/);
+  const nick = words.length ? words[words.length - 1] : '?';
+  return { ab: nick.slice(0,3).toUpperCase(), name: nick, full: raw, col: '#2a3444', logo: '', score: '' };
+}
+
+function teamOf(g, side){
+  const obj = side === 'away' ? g.away_team : g.home_team;
+  if (obj && (obj.name || obj.full)){
+    const fb = lookupTeamByName(obj.full || obj.name);
+    return {
+      ab: obj.ab || fb.ab,
+      name: obj.name || fb.name,
+      full: obj.full || obj.name || fb.full,
+      col: obj.col || fb.col,
+      logo: obj.logo || fb.logo,
+      score: obj.score == null ? '' : String(obj.score)
+    };
+  }
+  const parts = String(g.name || '').split(/\s+(?:vs\.?|at|@)\s+/i);
+  const raw = side === 'away' ? (parts[0] || '') : (parts[1] || '');
+  return raw ? lookupTeamByName(raw) : null;
+}
+
+function crestHtml(t){
+  if (!t) return '<span class="lgbadge" style="background:#2a3444">?</span>';
+  if (t.logo){
+    return '<img class="lgimg" alt="" loading="lazy" src="' + esc(t.logo) + '" data-ab="' + esc(t.ab) + '" data-col="' + esc(t.col) + '">';
+  }
+  return '<span class="lgbadge" style="background:' + esc(t.col) + '">' + esc(t.ab || '?') + '</span>';
+}
+
+function wireCrests(el){
+  el.querySelectorAll('img.lgimg').forEach(im => {
+    im.onerror = function(){
+      const b = document.createElement('span');
+      b.className = 'lgbadge';
+      b.style.background = this.getAttribute('data-col') || '#2a3444';
+      b.textContent = this.getAttribute('data-ab') || '?';
+      if (this.parentNode) this.parentNode.replaceChild(b, this);
+    };
+  });
+}
+
+function shortClock(detail){
+  if (!detail) return '';
+  return String(detail)
+    .replace(/\s*-\s*/g, ' ')
+    .replace(/1st Quarter|1st/i, 'Q1')
+    .replace(/2nd Quarter|2nd/i, 'Q2')
+    .replace(/3rd Quarter|3rd/i, 'Q3')
+    .replace(/4th Quarter|4th/i, 'Q4')
+    .replace(/Halftime/i, 'Half')
+    .trim();
+}
+
+// ---- Portrait stage visibility: hide empty player on portrait open; show when
+//      playing/loading. Landscape always shows the two-pane player via CSS.
+let stageHoldUntil = 0;
+function stageBusy(){
+  const b = document.body;
+  if (b.classList.contains('playing') || b.classList.contains('iframeMode') || b.classList.contains('appfs')) return true;
+  const sp = $('#spinner');
+  if (sp && sp.classList.contains('show')) return true;
+  try { if (isFullscreen()) return true; } catch(e){}
+  const idle = $('#idle');
+  if (idle && idle.style.display !== 'none' && idle.querySelector('button')) return true;
+  return Date.now() < stageHoldUntil;
+}
+function syncStage(){ document.body.classList.toggle('stageoff', !stageBusy()); }
+function showStage(ms){
+  const hold = ms || 6000;
+  stageHoldUntil = Date.now() + hold;
+  document.body.classList.remove('stageoff');
+  setTimeout(syncStage, hold + 60);
+}
+
+let liveOnly = false;
+document.querySelectorAll('#filters .fchip').forEach(btn => {
+  btn.addEventListener('click', () => {
+    liveOnly = btn.getAttribute('data-f') === 'live';
+    document.querySelectorAll('#filters .fchip').forEach(b => b.classList.toggle('on', b === btn));
+    render();
+  });
+});
+
+function gameCard(g){
+  const el = document.createElement('div');
+  const live = g.state === 'in';
+  const done = g.state === 'post';
+  const noFeed = g.stream === false && !live && !done;
+  el.className = 'row' + (live ? ' live' : '') + (done ? ' done' : '') + (noFeed ? ' nofeed' : '');
+
+  const a = teamOf(g, 'away');
+  const h = teamOf(g, 'home');
+  const showScore = (live || done) && a && h && (a.score !== '' || h.score !== '');
+  let ca = '', ch = '';
+  if (showScore){
+    const na = parseInt(a.score, 10), nh = parseInt(h.score, 10);
+    if (!isNaN(na) && !isNaN(nh) && na !== nh){
+      ca = na > nh ? 'win' : 'lose';
+      ch = nh > na ? 'win' : 'lose';
+    }
+  }
+
+  let statusHtml = '';
+  if (live){
+    const clk = shortClock(g.detail);
+    statusHtml = '<span class="badge live">Live</span>' + (clk ? '<span class="gclock">' + esc(clk) + '</span>' : '');
+  } else if (done){
+    const det = (g.detail && !/^final$/i.test(g.detail)) ? g.detail : 'Final';
+    statusHtml = '<span class="gfinal">' + esc(det) + '</span>';
+  } else {
+    statusHtml = '<span class="gtime">' + esc(g.time || 'TBD') + '</span>' +
+      (g.tv ? '<span class="gsub">' + esc(g.tv) + '</span>' : (g.stream !== false ? '<span class="gready" title="Stream ready"></span>' : ''));
+  }
+
+  if (a && h){
+    el.innerHTML =
+      '<div class="gmatch">' +
+        '<div class="gteam ' + ca + '">' +
+          '<span class="gcrest">' + crestHtml(a) + '</span>' +
+          '<span class="gname">' + esc(a.name) + '</span>' +
+          (showScore ? '<span class="gscore">' + esc(a.score) + '</span>' : '') +
+        '</div>' +
+        '<div class="gteam ' + ch + '">' +
+          '<span class="gcrest">' + crestHtml(h) + '</span>' +
+          '<span class="gname">' + esc(h.name) + '</span>' +
+          (showScore ? '<span class="gscore">' + esc(h.score) + '</span>' : '') +
+        '</div>' +
+      '</div>' +
+      '<div class="gstatus">' + statusHtml + '</div>';
+    wireCrests(el);
+  } else {
+    el.innerHTML =
+      '<div class="txt"><div class="nm">' + esc(g.name) + '</div></div>' +
+      '<div class="gstatus">' + statusHtml + '</div>';
+  }
+
   el.addEventListener('click', () => {
     document.querySelectorAll('.row.on').forEach(r => r.classList.remove('on'));
     el.classList.add('on');
-    opt.onClick();
+    if (done) { toast('That game is final.', 2400); return; }
+    if (g.stream === false) { toast('No stream listed yet.', 2600); return; }
+    showStage();
+    watchGame(g);
+  });
+  return el;
+}
+
+function channelRow(c){
+  const el = document.createElement('div');
+  el.className = 'row ch';
+  el.innerHTML =
+    '<span class="chIcon">TV</span>' +
+    '<div class="txt"><div class="nm">' + esc(c.name) + '</div><div class="mt">24/7 Live</div></div>' +
+    '<span class="badge hd">HD</span>';
+  el.addEventListener('click', () => {
+    document.querySelectorAll('.row.on').forEach(r => r.classList.remove('on'));
+    el.classList.add('on');
+    showStage();
+    playChannel(c);
   });
   return el;
 }
@@ -510,77 +849,73 @@ function render(){
   const q = $('#search').value.trim().toLowerCase();
   const list = $('#list'); list.innerHTML = '';
 
-  const gs = games.filter(g => !q || g.name.toLowerCase().includes(q));
+  const liveCount = games.filter(g => g.state === 'in').length;
+  const fbar = $('#filters');
+  if (fbar){
+    fbar.classList.toggle('show', liveCount > 0);
+    const ln = $('#liveN');
+    if (ln) ln.textContent = liveCount;
+    if (!liveCount && liveOnly){
+      liveOnly = false;
+      fbar.querySelectorAll('.fchip').forEach(b => b.classList.toggle('on', b.getAttribute('data-f') === 'all'));
+    }
+  }
+
+  const gs = games.filter(g => {
+    if (liveOnly && g.state !== 'in') return false;
+    if (!q) return true;
+    const hay = [
+      g.name,
+      g.away_team && g.away_team.ab,
+      g.home_team && g.home_team.ab,
+      g.tv
+    ].filter(Boolean).join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+
   const sh = document.createElement('div'); sh.className = 'sect';
-  sh.innerHTML = 'games <span class="n">' + gs.length + '</span>';
+  sh.innerHTML = 'Games <span class="n">' + gs.length + '</span>';
   list.appendChild(sh);
 
   if (srcDown.length){
     const w = document.createElement('div'); w.className = 'note show';
-    w.style.cssText = 'margin:0 12px 8px;padding:6px 9px;border-radius:6px;background:#1d1a12;border:1px solid #3a3220;color:#c9b382;font-size:11px';
-    w.textContent = 'source down: ' + srcDown.join(', ') + ' — list may be incomplete';
+    w.style.margin = '0 0 8px';
+    w.textContent = 'Source unavailable: ' + srcDown.join(', ');
     list.appendChild(w);
   }
 
   if (!gs.length){
     const e = document.createElement('div'); e.className = 'empty';
     const nd = dates.filter(d => d > curDate)[0];
-    const span = season ? 'the schedule is known through ' + season.end + ', so this night really is empty' : '';
-    e.innerHTML = q ? 'nothing matches that filter.'
-      : 'no NFL games on this date.' + (span ? '<br><span style="color:#6b7280">' + span + '</span>' : '') +
-        '<div id="nxt" style="margin-top:10px;color:#6b7280">looking for the next slate...</div>' +
-        (nd ? '<div style="margin-top:8px"><a href="#" id="jump" style="color:#3ddc84">jump to ' + nd + '</a></div>' : '');
+    e.innerHTML = q ? 'No games match \u201c' + esc(q) + '\u201d.'
+      : 'No NFL games scheduled.' +
+        '<div id="nxt" style="margin-top:8px"></div>' +
+        (nd ? '<div style="margin-top:8px"><a href="#" id="jump">Next slate: ' + labelFor(nd).sub + '</a></div>' : '');
     list.appendChild(e);
     const j = e.querySelector('#jump');
     if (j) j.addEventListener('click', ev => { ev.preventDefault(); curDate = nd; loadGames(); });
-    // an empty night is usually a holiday (Thanksgiving), so offer the next one
     if (!q) fetch('/api/next?date=' + encodeURIComponent(curDate) + '&_=' + Date.now())
       .then(r => r.json())
       .then(nx => {
         const el = e.querySelector('#nxt');
         if (!el) return;
         if (nx && nx.date){
-          el.innerHTML = '<a href="#" id="jump2" style="color:#3ddc84">next games: ' + nx.date + ' (' + nx.games + ')</a>';
+          el.innerHTML = '<a href="#" id="jump2">Next games: ' + labelFor(nx.date).sub + ' (' + nx.games + ')</a>';
           const a = e.querySelector('#jump2');
           if (a) a.addEventListener('click', ev => { ev.preventDefault(); curDate = nx.date; loadGames(); });
         } else { el.textContent = ''; }
       })
       .catch(() => { const el = e.querySelector('#nxt'); if (el) el.textContent = ''; });
-  } else if (gs.every(g => g.stream === false) && !q){
-    // the fixture list comes from the league schedule (2 weeks out), the stream
-    // sites only post a few days ahead -- say so instead of looking broken
-    const w = document.createElement('div'); w.className = 'note show';
-    w.style.cssText = 'margin:0 12px 8px;padding:6px 9px;border-radius:6px;background:#141a20;border:1px solid #22303c;color:#8fa5b8;font-size:11px';
-    w.textContent = 'fixtures only - the stream sources list a couple of days ahead, so check back closer to kickoff';
-    list.appendChild(w);
   }
-  gs.forEach(g => {
-    const live = g.state === 'in';
-    const done = g.state === 'post';
-    const handoff = IS_MOBILE && !STANDALONE;   // a phone browser tab: games go to the site
-    let meta, badge, cls;
-    if (done) { meta = (g.time ? g.time + ' - ' : '') + 'final'; badge = 'final'; cls = ''; }
-    else if (live) { meta = 'live now' + (handoff ? ' \u00b7 opens in browser' : ''); badge = 'live'; cls = 'live'; }
-    else if (g.stream === false) { meta = (g.time ? g.time + ' - ' : '') + 'no stream listed yet'; badge = 'none'; cls = ''; }
-    else { meta = (g.time ? g.time + ' - ' : '') + 'stream posts near kickoff'; badge = 'watch'; cls = ''; }
-    list.appendChild(row(document.createElement('div'), {
-      name: g.name, meta: meta, badge: badge, badgeClass: cls,
-      onClick: () => {
-        if (done) { toast('That game is over.', 2800); return; }
-        if (g.stream === false) { toast('No stream listed for this game yet.', 3000); return; }
-        watchGame(g);
-      }
-    }));
-  });
+  gs.forEach(g => list.appendChild(gameCard(g)));
 
   const cs = channels.filter(c => !q || c.name.toLowerCase().includes(q));
-  const sc = document.createElement('div'); sc.className = 'sect';
-  sc.innerHTML = 'nfl tv <span class="n">' + cs.length + '</span>';
-  list.appendChild(sc);
-  cs.forEach(c => list.appendChild(row(document.createElement('div'), {
-    name: c.name, meta: 'live channel', badge: '1080p', badgeClass: 'hd',
-    onClick: () => playChannel(c)
-  })));
+  if (cs.length && !liveOnly){
+    const sc = document.createElement('div'); sc.className = 'sect';
+    sc.innerHTML = 'NFL TV <span class="n">' + cs.length + '</span>';
+    list.appendChild(sc);
+    cs.forEach(c => list.appendChild(channelRow(c)));
+  }
 }
 
 async function loadGames(){
@@ -592,7 +927,15 @@ async function loadGames(){
     const src = j.sources || {};
     srcDown = Object.keys(src).filter(k => src[k] && src[k].ok === false);
     lastChecked = j.checked_at || '';
-    $('#count').textContent = (games.length ? games.length + ' games' : '') + (lastChecked ? ' · ' + lastChecked : '');
+    const liveN = games.filter(g => g.state === 'in').length;
+    const cnt = $('#count');
+    if (liveN > 0){
+      cnt.textContent = liveN + ' LIVE';
+      cnt.className = 'hasLive';
+    } else {
+      cnt.textContent = games.length ? games.length + (games.length === 1 ? ' game' : ' games') : '';
+      cnt.className = '';
+    }
   } catch(e){ games = []; }
   render();
 }
@@ -2100,8 +2443,14 @@ function shiftDay(n){
 $('#prev').onclick = () => shiftDay(-1);
 $('#next').onclick = () => shiftDay(1);
 $('#dateLabel').onclick = () => {
-  const pick = prompt('date (YYYY-MM-DD)', curDate);
-  if (pick && /^\d{4}-\d{2}-\d{2}$/.test(pick)){ curDate = pick; loadGames(); }
+  const t = todayISO();
+  $('#note').className = '';
+  if (curDate !== t){
+    curDate = t;
+    loadGames();
+  } else {
+    doReload();
+  }
 };
 $('#search').oninput = render;
 
@@ -2128,7 +2477,8 @@ function tellAppFullscreen(on){
   if (on) fsUiWake(); else fsUiReset();
 }
 $('#fs').onclick = () => {
-  tellAppFullscreen(true); if (isFullscreen()){ exitFullscreen(); return; }
+  if (isFullscreen()){ exitFullscreen(); return; }
+  tellAppFullscreen(true);
   // Fullscreen the *container*, never the raw video: our CSS then owns the
   // geometry (object-fit:contain => letterbox), on desktop and in a WebView
   // alike. The old Android path called video.webkitEnterFullscreen(), which
@@ -2182,24 +2532,28 @@ function fsUiReset(){
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(ev){
   document.addEventListener(ev, function(){
     const b = $('#fs');
-    if (b) b.textContent = isFullscreen() ? 'exit full' : 'fullscreen';
+    if (b) b.textContent = isFullscreen() ? 'Exit Full' : 'Fullscreen';
     tellAppFullscreen(isFullscreen());
     if (isFullscreen()) fsUiWake(); else fsUiReset();
+    syncStage();
   });
 });
 $('#low').onclick = () => {
   lowMode = !lowMode;
   $('#low').style.color = lowMode ? 'var(--accent)' : '';
-  $('#low').style.borderColor = lowMode ? '#2c4a39' : '';
-  toast(lowMode ? 'low delay on - ~20s behind live, less cushion' : 'low delay off - bigger cushion, smoother', 3000);
+  $('#low').style.borderColor = lowMode ? 'rgba(255,122,51,.4)' : '';
+  toast(lowMode ? 'Low delay on' : 'Low delay off', 2200);
   if (lastChannel) playChannel(lastChannel);
 };
-$('#reload').onclick = () => {
+function doReload(){
   dates = [];
   // the phone app re-reads the stream sites and feeds.txt on this; the PC hub
   // answers 404 and its own 4-minute cache applies -- either way, reload
   fetch('/api/refresh?_=' + Date.now()).catch(() => {}).then(() => boot());
-};$('#freezeBtn').onclick = () => reportFreeze();
+}
+$('#reload').onclick = doReload;
+if ($('#refreshBtn')) $('#refreshBtn').onclick = doReload;
+$('#freezeBtn').onclick = () => reportFreeze();
 $('#live').onclick = () => seekLive();
 $('#unmute').onclick = function(){ soundOn(); };
 // the picture itself is the biggest "tap for sound" target there is
@@ -2293,18 +2647,15 @@ async function diag(){
 $('#diagClose').onclick = () => document.getElementById('diag').classList.remove('show');
 
 let lpTimer = null;
-$('#brand').addEventListener('pointerdown', () => {
+$('#dateLabel').addEventListener('pointerdown', () => {
   clearTimeout(lpTimer); lpTimer = setTimeout(diag, 700);
 });
 ['pointerup','pointercancel','pointerleave'].forEach(ev =>
-  $('#brand').addEventListener(ev, () => clearTimeout(lpTimer)));
+  $('#dateLabel').addEventListener(ev, () => clearTimeout(lpTimer)));
 
 async function boot(){
   curDate = todayISO();
-  try {
-    const saved = localStorage.getItem(DATE_KEY);
-    if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) curDate = saved;
-  } catch(e){}
+  $('#note').className = '';
   try {
     const [ch, dt] = await Promise.all([
       fetch('/api/channels?_=' + Date.now()).then(r => r.json()).catch(() => ({channels: []})),
@@ -2315,24 +2666,6 @@ async function boot(){
     if (dt.season && dt.season.start && dt.season.end) season = dt.season;
   } catch(e){ channels = []; dates = []; }
 
-  let today = { games: [] };
-  try {
-    today = await fetch('/api/games?date=' + curDate + '&_=' + Date.now()).then(r => r.json());
-  } catch(e){}
-
-  // only auto-advance when the user has not picked a date themselves
-  if (!(today.games || []).length && curDate === todayISO()){
-    const next = dates.find(d => d > curDate) || dates[dates.length - 1];
-    const n = $('#note');
-    if (next){
-      curDate = next;
-      n.className = 'show';
-      n.textContent = 'No NFL games listed today. Showing the next slate: ' + labelFor(next).sub + '.';
-    } else {
-      n.className = 'show';
-      n.textContent = 'No NFL games listed right now. NFL TV below is always on.';
-    }
-  }
   await loadGames();
 
   // deep link: /?chan=0 plays the Nth NFL TV channel straight away

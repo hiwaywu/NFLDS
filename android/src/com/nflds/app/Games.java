@@ -83,6 +83,23 @@ final class Games {
 
     // ------------------------------------------------------------- ESPN
 
+    private static JSONObject teamInfo(JSONObject c, JSONObject t) throws Exception {
+        String ab = t.optString("abbreviation").toUpperCase(Locale.US);
+        String name = t.optString("shortDisplayName");
+        if (name.length() == 0) name = t.optString("name");
+        if (name.length() == 0) name = t.optString("displayName");
+        String col = t.optString("color");
+        if (col.length() > 0 && !col.startsWith("#")) col = "#" + col;
+        JSONObject o = new JSONObject();
+        o.put("ab", ab);
+        o.put("name", name);
+        o.put("full", t.optString("displayName"));
+        o.put("col", col);
+        o.put("logo", t.optString("logo"));
+        o.put("score", (c.has("score") && !c.isNull("score")) ? c.optString("score") : "");
+        return o;
+    }
+
     /** ESPN fixtures for one day, cached 5 min (10 min outside the warm window). */
     List<JSONObject> espnDay(String isoDate) {
         synchronized (dayCache) {
@@ -106,22 +123,45 @@ final class Games {
                 JSONObject comp = comps.getJSONObject(0);
                 JSONArray cs = comp.optJSONArray("competitors");
                 JSONObject away = null, home = null;
+                JSONObject awayInfo = null, homeInfo = null;
                 for (int k = 0; cs != null && k < cs.length(); k++) {
                     JSONObject c = cs.getJSONObject(k);
                     JSONObject t = c.optJSONObject("team");
                     if (t == null) continue;
-                    if ("away".equals(c.optString("homeAway"))) away = t; else home = t;
+                    if ("away".equals(c.optString("homeAway"))) {
+                        away = t;
+                        awayInfo = teamInfo(c, t);
+                    } else {
+                        home = t;
+                        homeInfo = teamInfo(c, t);
+                    }
                 }
                 if (away == null || home == null) continue;
                 JSONObject type = comp.optJSONObject("status") == null ? null
                         : comp.optJSONObject("status").optJSONObject("type");
+                String detail = type == null ? "" : type.optString("shortDetail");
+                if (detail.length() == 0 && type != null) detail = type.optString("detail");
+                String tv = "";
+                JSONArray bs = comp.optJSONArray("broadcasts");
+                for (int b = 0; bs != null && b < bs.length() && tv.length() == 0; b++) {
+                    JSONObject bo = bs.optJSONObject(b);
+                    JSONArray names = bo == null ? null : bo.optJSONArray("names");
+                    if (names != null && names.length() > 0) tv = names.optString(0);
+                }
+                if (tv.length() == 0) {
+                    String bstr = comp.optString("broadcast");
+                    if (bstr.length() > 0) tv = bstr.split(",")[0].trim();
+                }
                 JSONObject r = new JSONObject();
                 r.put("date", isoDate);
                 r.put("away", away.optString("displayName"));
                 r.put("home", home.optString("displayName"));
+                r.put("away_team", awayInfo);
+                r.put("home_team", homeInfo);
+                r.put("tv", tv);
                 r.put("start_utc", ev.optString("date"));
                 r.put("state", type == null ? "" : type.optString("state"));
-                r.put("detail", type == null ? "" : type.optString("detail"));
+                r.put("detail", detail);
                 rows.add(r);
             }
         } catch (Exception ignored) { }
@@ -209,6 +249,9 @@ final class Games {
     private static JSONObject fixture(JSONObject r) throws Exception {
         JSONObject g = new JSONObject();
         g.put("name", r.optString("away") + " vs " + r.optString("home"));
+        if (r.has("away_team")) g.put("away_team", r.optJSONObject("away_team"));
+        if (r.has("home_team")) g.put("home_team", r.optJSONObject("home_team"));
+        g.put("tv", r.optString("tv"));
         g.put("url", "");
         g.put("date", r.optString("date"));
         g.put("time", localTime(r.optString("start_utc")));
@@ -277,6 +320,9 @@ final class Games {
                         g.put("date", hit.optString("date"));
                         g.put("time", localTime(hit.optString("start_utc")));
                         g.put("name", hit.optString("away") + " vs " + hit.optString("home"));
+                        if (hit.has("away_team")) g.put("away_team", hit.optJSONObject("away_team"));
+                        if (hit.has("home_team")) g.put("home_team", hit.optJSONObject("home_team"));
+                        g.put("tv", hit.optString("tv"));
                         g.put("verified", true);
                         g.put("utc", hit.optString("start_utc"));
                         g.put("state", hit.optString("state"));
@@ -311,6 +357,10 @@ final class Games {
 
     synchronized void invalidate() { allCache = null; }
 
+    private static int stateRank(String st) {
+        return "in".equals(st) ? 0 : "post".equals(st) ? 2 : 1;
+    }
+
     List<JSONObject> forDate(String date) {
         List<JSONObject> out = new ArrayList<JSONObject>();
         for (JSONObject g : all()) if (date.equals(g.optString("date"))) out.add(g);
@@ -322,10 +372,12 @@ final class Games {
         }
         Collections.sort(out, new Comparator<JSONObject>() {
             public int compare(JSONObject a, JSONObject b) {
+                int c = stateRank(a.optString("state")) - stateRank(b.optString("state"));
+                if (c != 0) return c;
                 String ua = a.optString("utc", ""), ub = b.optString("utc", "");
                 if (ua.length() == 0) ua = "9999";
                 if (ub.length() == 0) ub = "9999";
-                int c = ua.compareTo(ub);
+                c = ua.compareTo(ub);
                 return c != 0 ? c : a.optString("name").compareTo(b.optString("name"));
             }
         });
